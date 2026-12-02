@@ -1,0 +1,63 @@
+package com.elementars.eclient.module.render;
+
+import com.elementars.eclient.core.Xulu;
+import com.elementars.eclient.module.Category;
+import com.elementars.eclient.module.Module;
+import com.elementars.eclient.gui.click.NewGUI;
+import com.elementars.eclient.gui.click.Panel;
+import com.elementars.eclient.config.Value;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+public class NewGui extends Module {
+   public static Value<Boolean> customfont;
+   public static Value<Boolean> rainbowgui;
+   public static Value<Integer> rainbowspeed;
+   public static Value<Boolean> blur;
+   public static Value<Boolean> outline;
+   public static Value<String> moduleSetting;
+   public static Value<String> toggleSetting;
+   public static Value<String> sliderSetting;
+   public static Value<Integer> bgAlpha;
+   public static Value<Integer> red;
+   public static Value<Integer> green;
+   public static Value<Integer> blue;
+   public static Value<Boolean> resetGui;
+
+   public NewGui() {
+      super("NewGui", "New gui for the client", 21, Category.CORE, false);
+      resetGui = this.register(new Value<>("Reset Gui", this, false));
+      customfont = this.register(new Value<>("Custom Font", this, false));
+      rainbowgui = this.register(new Value<>("Rainbow ClickGui", this, false));
+      rainbowspeed = this.register(new Value<>("Rainbow Speed", this, 20, 1, 50));
+      blur = this.register(new Value<>("Blur", this, true));
+      outline = this.register(new Value<>("Outline", this, true));
+      moduleSetting = this.register(new Value<>("Module Setting", this, "Normal", new ArrayList<>(Arrays.asList("Normal", "MiniButton", "Text"))));
+      toggleSetting = this.register(new Value<>("Toggle Setting", this, "Full-box", new ArrayList<>(Arrays.asList("Checkbox", "Full-box"))));
+      sliderSetting = this.register(new Value<>("Slider Setting", this, "Box", new ArrayList<>(Arrays.asList("Line", "Box"))));
+      bgAlpha = this.register(new Value<>("Background alpha", this, 130, 0, 255));
+      red = this.register(new Value<>("GuiRed", this, 255, 0, 255));
+      green = this.register(new Value<>("GuiGreen", this, 26, 0, 255));
+      blue = this.register(new Value<>("GuiBlue", this, 42, 0, 255));
+   }
+
+   @Override
+   public void onEnable() {
+      mc.displayGuiScreen(Xulu.newGUI);
+      this.toggle();
+   }
+
+   public static void resetGui() {
+      if (resetGui.getValue()) {
+         int startY = 10;
+
+         for (Panel panel : NewGUI.getPanels()) {
+            panel.x = 10.0;
+            panel.y = startY;
+            startY += 23;
+         }
+
+         resetGui.setValue(false);
+      }
+   }
+}

@@ -1,0 +1,103 @@
+import net.minecraftforge.gradle.mcp.task.GenerateSRG
+
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197'
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+
+group = 'com.elementars.eclient'
+version = '1.5.2'
+archivesBaseName = 'xulu'
+
+sourceCompatibility = targetCompatibility = '1.8'
+
+configurations {
+    bundled
+    implementation.extendsFrom bundled
+}
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+    accessTransformer = file('src/main/resources/META-INF/eclient_at.cfg')
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'fml.coreMods.load', 'com.elementars.eclient.mixin.MixinLoader'
+            property 'mixin.env.disableRefMap', 'true'
+        }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2864'
+    // Exact runtime library versions from the original release, without client classes.
+    bundled files('libs/xulu-1.5.2-runtime-libraries.jar')
+    annotationProcessor files('libs/mixin-0.7.4-processor.jar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Mixin 0.7.4 reads the legacy SRG format and emits mappings for @Shadow members.
+def mixinInput = file("$buildDir/mixin/mcp-to-srg.srg")
+def mixinOutput = file("$buildDir/mixin/mixin-to-srg.srg")
+def mixinSrg = tasks.register('createMixinSrg', GenerateSRG) {
+    def forgeSrg = tasks.getByName('createMcpToSrg')
+    dependsOn forgeSrg
+    srg = forgeSrg.srg
+    mappings = forgeSrg.mappings
+    format = 'SRG'
+    reverse = forgeSrg.reverse
+    output = mixinInput
+}
+
+compileJava {
+    dependsOn mixinSrg
+    options.annotationProcessorPath = configurations.annotationProcessor + classpath
+    options.compilerArgs += [
+        "-AreobfSrgFile=$mixinInput".toString(),
+        "-AoutSrgFile=$mixinOutput".toString()
+    ]
+    outputs.file mixinOutput
+}
+
+afterEvaluate {
+    tasks.named('reobfJar') {
+        extraMapping mixinOutput
+    }
+}
+
+jar {
+    from { configurations.bundled.collect { zipTree(it) } }
+    manifest {
+        attributes(
+            'FMLCorePlugin': 'com.elementars.eclient.mixin.MixinLoader',
+            'FMLCorePluginContainsFMLMod': 'true',
+            'ForceLoadAsMod': 'true',
+            'FMLAT': 'eclient_at.cfg',
+            'MixinConfigs': 'mixins.eclient.json',
+            'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker',
+            'TweakOrder': '0'
+        )
+    }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    finalizedBy 'reobfJar'
+}
+
+// FML 1.12 expects classes and resources to share a directory in development.
+sourceSets.each {
+    def output = layout.buildDirectory.dir("sourceSets/$it.name").get().asFile
+    it.output.resourcesDir = output
+    it.java.outputDir = output
+}
