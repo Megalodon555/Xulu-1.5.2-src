@@ -39,5 +39,4 @@ The compiled JAR will be output to `build/libs/`.
 
 ## Credits
 
-- **Original Client:** Keplerqq
-- **Source Reconstruction & Gradle Setup:** [Megalodon555](https://github.com/Megalodon555)
+- **Source Reconstruction & Gradle Setup:** Keplerqq
